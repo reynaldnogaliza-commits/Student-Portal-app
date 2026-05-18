@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StudentPortal">
+<meta name="description" content="Student Portal — Manage students with ease">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>StudentPortal — Login</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+
+<div class="login-wrapper">
+  <div class="auth-card" id="authCard">
+
+    <div class="auth-logo">
+      <div class="logo-icon">◈</div>
+      <span>StudentPortal</span>
+      <p>Manage students with ease</p>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <h2 class="form-title">Welcome back</h2>
+      <div id="loginError" class="alert alert-error hidden"></div>
+
+      <div class="input-group">
+        <label>Username</label>
+        <input type="text" id="loginUsername" placeholder="Enter your username" autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password">
+          <button type="button" class="toggle-pass" onclick="togglePass('loginPassword', this)">👁</button>
+        </div>
+      </div>
+      <button class="btn" onclick="handleLogin()">Sign In</button>
+
+      <div class="toggle">
+        No account yet? <a onclick="showRegister()">Create one</a>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" class="hidden">
+      <h2 class="form-title">Create Account</h2>
+      <div id="registerError" class="alert alert-error hidden"></div>
+      <div id="registerSuccess" class="alert alert-success hidden"></div>
+
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" id="regFullname" placeholder="e.g. Juan dela Cruz">
+      </div>
+      <div class="input-group">
+        <label>Username</label>
+        <input type="text" id="regUsername" placeholder="Choose a username" autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="you@email.com">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="regPassword" placeholder="Create a password" autocomplete="new-password">
+          <button type="button" class="toggle-pass" onclick="togglePass('regPassword', this)">👁</button>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Confirm Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="regConfirm" placeholder="Repeat password" autocomplete="new-password">
+          <button type="button" class="toggle-pass" onclick="togglePass('regConfirm', this)">👁</button>
+        </div>
+      </div>
+      <button class="btn" onclick="handleRegister()">Register</button>
+
+      <div class="toggle">
+        Already have an account? <a onclick="showLogin()">Sign in</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  // Redirect if already logged in
+  if (DB.getSession()) {
+    window.location.href = 'students.html';
+  }
+
+  function showRegister() {
+    document.getElementById('loginForm').classList.add('hidden');
+    document.getElementById('registerForm').classList.remove('hidden');
+    document.getElementById('authCard').classList.add('expanded');
+  }
+
+  function showLogin() {
+    document.getElementById('registerForm').classList.add('hidden');
+    document.getElementById('loginForm').classList.remove('hidden');
+    document.getElementById('authCard').classList.remove('expanded');
+  }
+
+  function togglePass(id, btn) {
+    const inp = document.getElementById(id);
+    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+    else { inp.type = 'password'; btn.textContent = '👁'; }
+  }
+
+  function handleLogin() {
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errEl = document.getElementById('loginError');
+
+    if (!username || !password) {
+      showAlert(errEl, 'Please fill in all fields.');
+      return;
+    }
+
+    const result = Auth.login(username, password);
+    if (result.success) {
+      window.location.href = 'students.html';
+    } else {
+      showAlert(errEl, result.message);
+    }
+  }
+
+  function handleRegister() {
+    const fullname = document.getElementById('regFullname').value.trim();
+    const username = document.getElementById('regUsername').value.trim();
+    const email    = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirm  = document.getElementById('regConfirm').value;
+    const errEl    = document.getElementById('registerError');
+    const sucEl    = document.getElementById('registerSuccess');
+
+    hideAlert(errEl); hideAlert(sucEl);
+
+    if (!fullname || !username || !email || !password || !confirm) {
+      showAlert(errEl, 'Please fill in all fields.'); return;
+    }
+    if (password !== confirm) {
+      showAlert(errEl, 'Passwords do not match!'); return;
+    }
+
+    const result = Auth.register({ fullname, username, email, password });
+    if (result.success) {
+      showAlert(sucEl, 'Registration successful! You can now sign in.');
+      setTimeout(showLogin, 1500);
+    } else {
+      showAlert(errEl, result.message);
+    }
+  }
+
+  function showAlert(el, msg) { el.textContent = msg; el.classList.remove('hidden'); }
+  function hideAlert(el) { el.classList.add('hidden'); }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (!document.getElementById('loginForm').classList.contains('hidden')) handleLogin();
+      else handleRegister();
+    }
+  });
+</script>
+</body>
+</html>

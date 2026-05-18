@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>StudentPortal — Students</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">◈ StudentPortal</div>
+  <div class="user-info">
+    <span id="welcomeMsg">Welcome</span>
+    <a href="#" class="logout-btn" onclick="doLogout()">Logout</a>
+  </div>
+</div>
+
+<!-- ADD STUDENT FORM -->
+<div class="form-container">
+  <div class="form-header" onclick="toggleForm()">
+    <h2>＋ Add Student</h2>
+    <span class="form-toggle-icon" id="formToggleIcon">▾</span>
+  </div>
+  <div id="addFormBody">
+    <div id="addStudentError" class="alert alert-error hidden" style="margin-bottom:12px;"></div>
+    <div class="form-group">
+      <input type="number" id="add_idno" placeholder="ID Number" min="1">
+      <input type="text"   id="add_lastname" placeholder="Last Name">
+      <input type="text"   id="add_firstname" placeholder="First Name">
+      <input type="text"   id="add_middlename" placeholder="Middle Name">
+      <input type="email"  id="add_email" placeholder="Email">
+      <input type="text"   id="add_course" placeholder="Course (e.g. BSIT)">
+      <div class="file-upload-wrap">
+        <label class="file-label" for="add_image">
+          <span id="fileNameDisplay">📷 Choose Photo</span>
+        </label>
+        <input type="file" id="add_image" accept="image/*" onchange="handleFileSelect(this)">
+      </div>
+      <button class="btn-add" onclick="handleAddStudent()">Add Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-box">
+  <input type="text" id="searchInput" placeholder="🔍 Search students by name, ID, course..." oninput="renderTable()">
+</div>
+
+<!-- TABLE -->
+<div class="table-container">
+  <table id="studentTable">
+    <thead>
+      <tr>
+        <th>IDNO</th>
+        <th>Photo</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Course</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="studentBody">
+    </tbody>
+  </table>
+  <div id="emptyState" class="empty-state hidden">
+    <div class="empty-icon">🎓</div>
+    <p>No students found</p>
+  </div>
+</div>
+
+<!-- VIEW MODAL -->
+<div class="modal-overlay hidden" id="viewModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="avatar-wrap">
+        <img id="viewImg" src="" alt="Student Photo">
+        <span class="status-dot"></span>
+      </div>
+      <h2 id="viewName"></h2>
+      <span class="course-badge" id="viewCourse"></span>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid">
+        <div class="info-box id-box"><label>ID Number</label><p id="viewIdno"></p></div>
+        <div class="info-box"><label>Course</label><p id="viewCourse2"></p></div>
+        <div class="info-box full"><label>Full Name</label><p id="viewFullname"></p></div>
+        <div class="info-box full email-box"><label>Email Address</label><p id="viewEmail"></p></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="back-btn" onclick="closeModal('viewModal')">✕ Close</button>
+      <button class="edit-btn-modal" id="viewEditBtn">✏️ Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay hidden" id="editModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <img id="editImg" src="" alt="Student Photo">
+      <h2>Edit Student</h2>
+      <p id="editIdnoDisplay" style="font-size:12px;color:var(--text-muted)"></p>
+    </div>
+    <div class="modal-body">
+      <div id="editError" class="alert alert-error hidden" style="margin-bottom:12px;"></div>
+      <div class="info-grid">
+        <div class="info-box">
+          <label>ID Number</label>
+          <input type="text" id="edit_idno" disabled style="background:transparent;border:none;outline:none;font-size:14px;font-weight:500;color:var(--text-muted);width:100%">
+        </div>
+        <div class="info-box">
+          <label>Course</label>
+          <input type="text" id="edit_course" placeholder="e.g. BSIT" style="background:transparent;border:none;outline:none;font-size:14px;font-weight:500;color:var(--text-primary);width:100%">
+        </div>
+        <div class="info-box">
+          <label>Last Name</label>
+          <input type="text" id="edit_lastname" style="background:transparent;border:none;outline:none;font-size:14px;font-weight:500;color:var(--text-primary);width:100%">
+        </div>
+        <div class="info-box">
+          <label>First Name</label>
+          <input type="text" id="edit_firstname" style="background:transparent;border:none;outline:none;font-size:14px;font-weight:500;color:var(--text-primary);width:100%">
+        </div>
+        <div class="info-box full">
+          <label>Middle Name</label>
+          <input type="text" id="edit_middlename" style="background:transparent;border:none;outline:none;font-size:14px;font-weight:500;color:var(--text-primary);width:100%">
+        </div>
+        <div class="info-box full">
+          <label>Email Address</label>
+          <input type="email" id="edit_email" style="background:transparent;border:none;outline:none;font-size:14px;font-weight:500;color:var(--text-primary);width:100%">
+        </div>
+        <div class="info-box full">
+          <label>Change Profile Photo</label>
+          <input type="file" id="edit_image" accept="image/*" onchange="handleEditFileSelect(this)" style="font-size:12px;color:var(--text-secondary);cursor:pointer;width:100%;background:transparent;border:none;outline:none">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="back-btn" onclick="closeModal('editModal')">✕ Cancel</button>
+      <button class="save-btn" onclick="handleUpdateStudent()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay hidden" id="deleteModal">
+  <div class="modal-card modal-card-sm">
+    <div class="delete-icon">🗑️</div>
+    <h3 style="color:var(--danger);margin-bottom:8px">Delete Student?</h3>
+    <p id="deleteMsg" style="color:var(--text-secondary);font-size:13px;margin-bottom:20px;text-align:center"></p>
+    <div class="modal-footer" style="border-top:none;padding-top:0">
+      <button class="back-btn" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="delete-confirm-btn" id="deleteConfirmBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/students.js"></script>
+<script>
+  // Auth guard
+  const session = DB.getSession();
+  if (!session) window.location.href = 'index.html';
+  else {
+    document.getElementById('welcomeMsg').innerHTML = `Welcome, <strong>${session.fullname}</strong>`;
+  }
+
+  function doLogout() {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+
+  let formOpen = true;
+  function toggleForm() {
+    const body = document.getElementById('addFormBody');
+    const icon = document.getElementById('formToggleIcon');
+    formOpen = !formOpen;
+    body.style.display = formOpen ? 'block' : 'none';
+    icon.textContent = formOpen ? '▾' : '▸';
+  }
+
+  function handleFileSelect(input) {
+    const name = input.files[0]?.name || '📷 Choose Photo';
+    document.getElementById('fileNameDisplay').textContent = name.length > 25 ? name.slice(0,22)+'...' : name;
+  }
+
+  let currentEditId = null;
+
+  function openView(idno) {
+    const s = DB.getStudentById(idno);
+    if (!s) return;
+    const fullname = `${s.lastname}, ${s.firstname} ${s.middlename}`;
+    document.getElementById('viewImg').src = s.image || 'https://ui-avatars.com/api/?name='+encodeURIComponent(s.firstname+'+'+s.lastname)+'&background=6c63ff&color=fff&size=96';
+    document.getElementById('viewName').textContent = fullname;
+    document.getElementById('viewCourse').textContent = s.course;
+    document.getElementById('viewCourse2').textContent = s.course;
+    document.getElementById('viewIdno').textContent = s.idno;
+    document.getElementById('viewFullname').textContent = fullname;
+    document.getElementById('viewEmail').textContent = s.email;
+    document.getElementById('viewEditBtn').onclick = () => { closeModal('viewModal'); openEdit(idno); };
+    openModal('viewModal');
+  }
+
+  function openEdit(idno) {
+    const s = DB.getStudentById(idno);
+    if (!s) return;
+    currentEditId = idno;
+    document.getElementById('editImg').src = s.image || 'https://ui-avatars.com/api/?name='+encodeURIComponent(s.firstname+'+'+s.lastname)+'&background=6c63ff&color=fff&size=90';
+    document.getElementById('editIdnoDisplay').textContent = 'ID No. ' + s.idno;
+    document.getElementById('edit_idno').value    = s.idno;
+    document.getElementById('edit_lastname').value   = s.lastname;
+    document.getElementById('edit_firstname').value  = s.firstname;
+    document.getElementById('edit_middlename').value = s.middlename;
+    document.getElementById('edit_email').value      = s.email;
+    document.getElementById('edit_course').value     = s.course;
+    document.getElementById('edit_image').value = '';
+    document.getElementById('editError').classList.add('hidden');
+    openModal('editModal');
+  }
+
+  function handleEditFileSelect(input) {
+    if (input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => document.getElementById('editImg').src = e.target.result;
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  function openDeleteConfirm(idno) {
+    const s = DB.getStudentById(idno);
+    if (!s) return;
+    document.getElementById('deleteMsg').textContent = `Are you sure you want to delete ${s.firstname} ${s.lastname}?`;
+    document.getElementById('deleteConfirmBtn').onclick = () => {
+      DB.deleteStudent(idno);
+      closeModal('deleteModal');
+      renderTable();
+    };
+    openModal('deleteModal');
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  // Close modal on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) closeModal(overlay.id);
+    });
+  });
+
+  renderTable();
+</script>
+</body>
+</html>
